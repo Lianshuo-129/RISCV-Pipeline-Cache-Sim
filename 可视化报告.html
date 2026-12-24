@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RISC-V 流水线 + Cache 模拟器 · 实现可视化报告</title>
+<style>
+  :root{
+    --paper:#f7f6f2; --ink:#1b1b1a; --muted:#6b6b64; --rule:#d9d5c9;
+    --navy:#22384f; --navy-soft:#e9eef2; --wine:#7c2d2d; --wine-soft:#f5ecec;
+    --code:#eeece5; --white:#fffefb;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--paper);color:var(--ink);
+    font:16px/1.8 "Segoe UI","Microsoft YaHei","PingFang SC",sans-serif;-webkit-font-smoothing:antialiased}
+  .shell{max-width:1280px;margin:0 auto;padding:0 40px;display:grid;grid-template-columns:236px minmax(0,1fr);gap:64px}
+  aside{position:sticky;top:0;align-self:start;height:100vh;padding:54px 26px 40px 0;border-right:1px solid var(--rule)}
+  .aside-title{font-family:Georgia,"Songti SC","SimSun",serif;font-size:15px;letter-spacing:.14em;color:var(--wine);margin:0 0 4px}
+  .aside-sub{font-size:11.5px;letter-spacing:.18em;color:var(--muted);margin-bottom:26px;text-transform:uppercase}
+  aside ol{list-style:none;margin:0;padding:0;counter-reset:toc}
+  aside li{counter-increment:toc;margin:0 0 2px}
+  aside a{display:flex;gap:10px;text-decoration:none;color:#43433e;font-size:13.5px;padding:6px 0;border-bottom:1px solid transparent;line-height:1.45}
+  aside a::before{content:counter(toc,decimal-leading-zero);font-family:Georgia,serif;font-size:11px;color:#9a968b;padding-top:3px}
+  aside a:hover{color:var(--navy);border-bottom-color:var(--rule)}
+  aside .foot{margin-top:30px;font-size:11.5px;color:#9a968b;line-height:1.6}
+  main{padding:60px 0 120px;max-width:900px;min-width:0}
+  .eyebrow{font-size:11.5px;letter-spacing:.24em;color:var(--muted);text-transform:uppercase}
+  h1{font-family:Georgia,"Songti SC","SimSun",serif;font-weight:600;font-size:43px;line-height:1.24;margin:16px 0 12px}
+  .subtitle{font-size:18px;color:#3d3d38;margin:0 0 30px;max-width:46em}
+  .meta{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);margin:0 0 34px}
+  .meta div{padding:14px 16px 14px 0}
+  .meta dt{font-size:11px;letter-spacing:.14em;color:var(--muted);margin:0 0 4px}
+  .meta dd{margin:0;font-family:Georgia,"Songti SC",serif;font-size:17px;color:var(--navy)}
+  .abstract{font-size:16px;color:#33332f;border-left:3px solid var(--navy);padding:2px 0 2px 20px;margin:0 0 10px}
+  h2{font-family:Georgia,"Songti SC","SimSun",serif;font-weight:600;font-size:27px;line-height:1.35;margin:64px 0 16px;padding-top:22px;border-top:1px solid var(--rule);display:flex;gap:14px;align-items:baseline}
+  h2 .num{font-size:12px;color:var(--wine);letter-spacing:.14em;font-family:Georgia,serif}
+  h3{font-size:16.5px;margin:32px 0 8px;color:#23231f}
+  h3::before{content:"";display:inline-block;width:6px;height:6px;background:var(--wine);margin-right:9px;vertical-align:2px}
+  p{margin:12px 0}
+  ul,ol{padding-left:1.3em;margin:10px 0}
+  li{margin:6px 0}
+  strong{font-weight:600;color:#111}
+  .mono{font-family:Consolas,"Cascadia Mono","Courier New",monospace}
+  figure{margin:26px 0;padding:24px 24px 16px;background:var(--white);border:1px solid var(--rule)}
+  figcaption{font-size:12.5px;color:var(--muted);margin-top:16px;padding-top:10px;border-top:1px solid #eceae3;line-height:1.6}
+  figcaption b{color:#33332f;font-weight:600}
+  .flow{display:grid;grid-template-columns:1fr 24px 1fr 24px 1fr 24px 1fr;align-items:stretch}
+  .flow .arrow{display:flex;align-items:center;justify-content:center;color:#a9a396;font-size:14px}
+  .node{border:1px solid #c3bdaf;background:#fff;padding:12px}
+  .node .idx{font-family:Georgia,serif;font-size:10.5px;letter-spacing:.12em;color:var(--wine)}
+  .node .tn{font-weight:600;font-size:13.5px;margin:5px 0 4px}
+  .node .ds{font-size:12px;line-height:1.5;color:var(--muted)}
+  .stack{margin-top:14px;border-top:1px dashed #d5d0c3;padding-top:11px;font-size:12.5px;color:var(--muted);text-align:center}
+  /* 地址划分 */
+  .addr{display:flex;font-family:Consolas,monospace;font-size:12px;text-align:center;margin:8px 0}
+  .addr div{border:1px solid #bdb7a9;border-right:none;padding:10px 6px;line-height:1.4;background:#f4f1e9}
+  .addr div:last-child{border-right:1px solid #bdb7a9}
+  .addr span{display:block;font-size:10.5px;color:var(--muted);font-family:"Segoe UI",sans-serif}
+  /* 时空图 */
+  table.gan{width:100%;border-collapse:collapse;font:11.5px/1.4 Consolas,monospace;table-layout:fixed}
+  table.gan th,table.gan td{border:1px solid #ddd8cc;text-align:center;padding:4px 0;height:26px}
+  table.gan th{background:#f1eee5;font-weight:600;color:#4a4a43;font-size:10.5px}
+  table.gan th:first-child,table.gan td:first-child{width:104px;text-align:left;padding-left:7px;font-family:Consolas,monospace;font-size:10.5px;white-space:nowrap;overflow:hidden;color:#33332f}
+  td.f{background:#e9eef2;color:#22384f}
+  td.d{background:#e6ede9;color:#2f5d46}
+  td.e{background:#f3efe2;color:#6b5a24}
+  td.m{background:#f1e7e7;color:#7c2d2d}
+  td.w{background:#e9e7f0;color:#4a3f6b}
+  td.x{background:#f5dede;color:#7c2d2d;font-weight:600}
+  td.z{background:#fcfbf8;color:#c3bdaf}
+  .gan-note{font-size:12px;color:var(--muted);margin-top:10px;line-height:1.7}
+  .code{margin:22px 0;border:1px solid var(--rule);background:var(--code)}
+  .code .cap{display:flex;justify-content:space-between;gap:12px;padding:8px 14px;border-bottom:1px solid #dcd7c9;font-size:11.5px;letter-spacing:.08em;color:#57574f}
+  .code .cap .path{font-family:Consolas,monospace;color:var(--navy)}
+  pre{margin:0;padding:16px 18px;overflow-x:auto;font:13px/1.72 Consolas,"Cascadia Mono","Courier New",monospace;color:#26261f;tab-size:4}
+  pre .c{color:#7c776b} pre .k{color:#7c2d2d} pre .n{color:#22384f;font-weight:600}
+  table.t{width:100%;border-collapse:collapse;font-size:14px;margin:20px 0}
+  table.t thead th{border-top:2px solid var(--navy);border-bottom:1px solid #bdb7a9;padding:9px 10px;text-align:left;font-size:12.5px;letter-spacing:.05em;color:var(--navy);font-weight:600}
+  table.t td{border-bottom:1px solid #e5e1d6;padding:9px 10px;vertical-align:top}
+  table.t tr:last-child td{border-bottom:1px solid #bdb7a9}
+  .annot{margin:10px 0 22px;padding:0;list-style:none;counter-reset:an}
+  .annot li{counter-increment:an;position:relative;padding-left:30px;font-size:14.3px;color:#3a3a34;margin:7px 0}
+  .annot li::before{content:counter(an);position:absolute;left:0;top:2px;width:18px;height:18px;line-height:18px;text-align:center;font-family:Georgia,serif;font-size:11px;color:#fff;background:var(--navy);border-radius:50%}
+  .note{border-left:3px solid var(--wine);background:var(--wine-soft);padding:13px 18px;font-size:14px;margin:20px 0;color:#43302f}
+  .note b{color:var(--wine)}
+  .twocol{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin:18px 0}
+  .twocol h4{margin:0 0 6px;font-size:14px;letter-spacing:.06em;color:var(--navy)}
+  .twocol ul{margin:0;font-size:14px}
+  .method{border:1px solid var(--rule);background:var(--white);padding:20px 24px;margin:24px 0}
+  .method li{font-size:14.3px}
+  footer{margin-top:70px;padding-top:18px;border-top:1px solid var(--rule);font-size:12px;color:#8d897e;display:flex;justify-content:space-between;gap:16px}
+  @media (max-width:980px){
+    .shell{grid-template-columns:1fr;gap:0;padding:0 24px}
+    aside{position:static;height:auto;border-right:none;border-bottom:1px solid var(--rule);padding:32px 0 20px}
+    aside ol{columns:2;column-gap:24px}
+    main{padding-top:34px} h1{font-size:31px}
+    .meta{grid-template-columns:repeat(2,1fr)}
+    .flow{grid-template-columns:1fr;gap:8px}
+    .flow .arrow{transform:rotate(90deg)}
+    .twocol{grid-template-columns:1fr}
+    table.gan{font-size:10px}
+    table.gan th:first-child,table.gan td:first-child{width:78px}
+  }
+  @media print{body{background:#fff}aside{display:none}.shell{display:block;padding:0}h2{page-break-after:avoid}figure,.code,table.t{page-break-inside:avoid}}
+</style>
+</head>
+<body>
+<div class="shell">
+
+<aside>
+  <p class="aside-title">RV32I Simulator</p>
+  <div class="aside-sub">Implementation Report</div>
+  <ol>
+    <li><a href="#s1">实验目标与设计策略</a></li>
+    <li><a href="#s2">总体架构</a></li>
+    <li><a href="#s3">汇编器与主存</a></li>
+    <li><a href="#s4">功能模拟与动态指令流</a></li>
+    <li><a href="#s5">五段流水线时序模型</a></li>
+    <li><a href="#s6">Cache 层次</a></li>
+    <li><a href="#s7">指标体系与验收</a></li>
+    <li><a href="#s8">实现中的关键问题</a></li>
+    <li><a href="#s9">边界与演进</a></li>
+    <li><a href="#s10">复现步骤与方法小结</a></li>
+  </ol>
+  <p class="foot">计算机组成原理课程设计<br>C99 · RV32I 子集<br>2026</p>
+</aside>
+
+<main>
+
+<header>
+  <div class="eyebrow">Computer Organization · Course Project</div>
+  <h1>RISC-V 流水线与 Cache 模拟器</h1>
+  <p class="subtitle">从汇编文本出发，经过功能模拟生成动态指令流，再对指令流做五段流水线时序建模与 I/D-Cache 访存建模，最终输出 CPI、加速比、缺失率、AMAT 与流水线时空图。</p>
+  <dl class="meta">
+    <div><dt>实现语言</dt><dd>C99</dd></div>
+    <div><dt>指令集</dt><dd>RV32I 子集</dd></div>
+    <div><dt>测试程序</dt><dd>7 个</dd></div>
+    <div><dt>默认 Cache</dt><dd>4 KiB / 4 路</dd></div>
+  </dl>
+  <p class="abstract">项目的核心是把“公式”变成“可观察的周期数”：CPI、加速比、缺失率都不再是套公式算出的数字，而是逐拍模拟的真实结果。为此把“执行什么”（功能模拟）与“何时执行”（时序模拟）彻底分开，中间以动态指令流 trace 衔接。</p>
+</header>
+
+<!-- 01 -->
+<section id="s1">
+<h2><span class="num">01</span>实验目标与设计策略</h2>
+<p>408 中流水线与 Cache 的题目通常给出固定参数，要求计算周期数、加速比与 AMAT。这类题目最容易出现“公式会背、过程想不清”的问题：分支在哪一段判定？load-use 为什么要停一拍？写回与写分配如何影响缺失次数？本项目用模拟器把每个问题展开成逐拍状态。</p>
+
+<table class="t">
+  <thead><tr><th style="width:26%">设计策略</th><th>含义</th><th style="width:36%">收益</th></tr></thead>
+  <tbody>
+    <tr><td>先功能、后时序</td><td>先顺序执行得到“动态指令流”，再对指令流做时序建模</td><td>流水线只关心指令之间的依赖，不必重复实现语义</td></tr>
+    <tr><td>把冒险判定集中在一处</td><td>每个周期按固定优先级判断冻结、load-use、分支冲刷</td><td>冲突情形有确定顺序，结果可复现</td></tr>
+    <tr><td>Cache 独立成模块</td><td>只暴露 <span class="mono">cache_access(addr, is_write)</span></td><td>流水线在同一接口上模拟取指与访存缺失</td></tr>
+    <tr><td>输出可核对</td><td>同时打印理想周期、顺序基准、实际周期与各类停顿</td><td>任何异常都能定位到具体停顿来源</td></tr>
+  </tbody>
+</table>
+</section>
+
+<!-- 02 -->
+<section id="s2">
+<h2><span class="num">02</span>总体架构</h2>
+<figure>
+  <div class="flow">
+    <div class="node"><div class="idx">STAGE 01</div><div class="tn">assembler.c</div><div class="ds">两遍扫描：标号、伪指令 → 机器码</div></div>
+    <div class="arrow">→</div>
+    <div class="node"><div class="idx">STAGE 02</div><div class="tn">memory.c</div><div class="ds">256 KiB 小端主存；装载代码与数据段</div></div>
+    <div class="arrow">→</div>
+    <div class="node"><div class="idx">STAGE 03</div><div class="tn">isa.c</div><div class="ds">顺序执行，生成 trace + 体系结构状态</div></div>
+    <div class="arrow">→</div>
+    <div class="node"><div class="idx">STAGE 04</div><div class="tn">pipeline.c + cache.c</div><div class="ds">五段时序、冒险、I/D-Cache、时空图</div></div>
+  </div>
+  <div class="stack">入口：main.c（参数解析、报表输出）　·　公共定义：include/sim.h（指令码、Cache、trace、指标）</div>
+  <figcaption><b>图 1　处理流水线。</b>前三步是“解释执行”，第四步是“时序建模”。trace 是两套模型的契约：每条记录既含语义结果，也含流水线需要的依赖信息（是否读 rs1/rs2、是否写 rd、是否访存、分支是否跳转）。</figcaption>
+</figure>
+
+<table class="t">
+  <thead><tr><th style="width:24%">文件</th><th>职责</th><th style="width:30%">关键接口</th></tr></thead>
+  <tbody>
+    <tr><td>assembler.c</td><td>两遍扫描汇编，支持标号与常用伪指令</td><td>asm_assemble_file</td></tr>
+    <tr><td>memory.c</td><td>字节寻址主存，装载代码与 .data</td><td>mem_read32 / mem_write32</td></tr>
+    <tr><td>isa.c</td><td>译码、顺序执行、生成 trace</td><td>isa_run_functional</td></tr>
+    <tr><td>cache.c</td><td>组相联、LRU、写回 + 写分配、统计</td><td>cache_access / cache_amat</td></tr>
+    <tr><td>pipeline.c</td><td>五段时序、转发、阻塞、冲刷、时空图</td><td>pipe_run / pipe_print_diagram</td></tr>
+  </tbody>
+</table>
+</section>
+
+<!-- 03 -->
+<section id="s3">
+<h2><span class="num">03</span>汇编器与主存布局</h2>
+<p>汇编器采用<strong>两遍扫描</strong>：第一遍确定每条指令的地址并登记标号，第二遍才真正发射机器码。这样前向跳转（<span class="mono">jal</span> 跳到尚未出现的标号）也能正确计算偏移。</p>
+
+<table class="t">
+  <thead><tr><th style="width:30%">支持项</th><th>说明</th></tr></thead>
+  <tbody>
+    <tr><td>指令</td><td>add/sub/sll/slt/xor/srl/sra/or/and 及其立即数形式；lb/lh/lw/lbu/lhu/sb/sh/sw；beq/bne/blt/bge/bltu/bgeu；lui/auipc/jal/jalr；mul/div/rem</td></tr>
+    <tr><td>伪指令</td><td>nop、mv、li、la、j、jr、ret、neg、not、beqz、bnez</td></tr>
+    <tr><td>伪操作</td><td><span class="mono">.text</span>、<span class="mono">.data</span>、<span class="mono">.word</span>、标号定义</td></tr>
+    <tr><td>地址空间</td><td>代码段 0x0000 起，数据段 0x4000 起，主存 256 KiB，小端</td></tr>
+  </tbody>
+</table>
+
+<p>把代码段与数据段放在不同的起始地址，可以避免取指与访存落到同一组 Cache 行上，使冲突缺失实验（用例 06）的结论干净、可解释。</p>
+</section>
+
+<!-- 04 -->
+<section id="s4">
+<h2><span class="num">04</span>功能模拟与动态指令流</h2>
+<p>功能模拟严格按程序顺序执行：取指、译码、读寄存器、计算、访存、写回，遇到 <span class="mono">ecall</span> 结束。每执行一条指令就写入一条 trace 记录，其中包括反汇编文本、访存地址、写回值，以及流水线所需的布尔标记。</p>
+
+<div class="code">
+  <div class="cap"><span>include/sim.h · trace 记录</span><span class="path">sim.h:103</span></div>
+<pre>typedef struct {
+    uint32_t pc;
+    int      op;
+    int      rd, rs1, rs2;
+    int32_t  imm;
+    uint32_t addr;      <span class="c">/* 访存地址 / 分支目标 */</span>
+    int32_t  val;       <span class="c">/* 写回值            */</span>
+    uint8_t  uses1, uses2;              <span class="c">/* ① 是否真的读 rs1/rs2 */</span>
+    uint8_t  is_load, is_store, is_branch, is_jump;
+    uint8_t  taken;                      <span class="c">/* ② 分支是否成立       */</span>
+    char     text[40];
+} trace_t;</pre>
+</div>
+
+<ol class="annot">
+  <li>不能只看寄存器编号判断依赖：<span class="mono">addi x1, x1, 1</span> 的 rd 与 rs1 相同，但 <span class="mono">lw x1</span> 之后的依赖判断必须知道对方是否真的读了该寄存器。显式标记比在时序阶段再译码更可靠。</li>
+  <li><span class="mono">taken</span> 由功能模拟给出，流水线据此决定是否冲刷。这样时序模型不需要实现分支比较逻辑，避免两套语义不一致。</li>
+</ol>
+
+<p>这种“语义一次、时序多次”的结构还有一个好处：同一份 trace 可以用不同的 Cache 配置、不同的缺失代价、甚至开关 Cache 分别跑时序模拟，从而做控制变量实验。</p>
+</section>
+
+<!-- 05 -->
+<section id="s5">
+<h2><span class="num">05</span>五段流水线时序模型</h2>
+
+<h3>5.1　冒险判定与优先级</h3>
+<p>每个周期先判定本拍是否发生冒险，再计算下一拍的流水寄存器。四类事件必须有确定的优先级，否则同一拍既缺页又分支时会产生不确定行为。实现中的顺序是：<strong>数据 Cache 冻结 &gt; load-use 阻塞 &gt; 分支冲刷 &gt; 取指缺失</strong>。</p>
+
+<div class="code">
+  <div class="cap"><span>src/pipeline.c · 每周期的冒险判定</span><span class="path">pipeline.c:52</span></div>
+<pre>freeze   = (S[3].idx &gt;= 0 &amp;&amp; S[3].wait &gt; 0);          <span class="c">/* ① D-Cache 缺失 */</span>
+if_block = (!freeze &amp;&amp; S[0].idx &gt;= 0 &amp;&amp; S[0].wait &gt; 0); <span class="c">/* ② I-Cache 缺失 */</span>
+
+squash = 0;
+<span class="k">if</span> (!freeze &amp;&amp; S[2].idx &gt;= 0) {
+    <span class="k">const</span> trace_t *e = &amp;tr[S[2].idx];
+    <span class="k">if</span> ((e-&gt;is_branch || e-&gt;is_jump) &amp;&amp; e-&gt;taken) squash = 1; <span class="c">/* ③ EX 段判定 */</span>
+}
+
+lu = 0;
+<span class="k">if</span> (!freeze &amp;&amp; !squash &amp;&amp; S[2].idx &gt;= 0 &amp;&amp; S[1].idx &gt;= 0) {
+    <span class="k">const</span> trace_t *ex = &amp;tr[S[2].idx], *id = &amp;tr[S[1].idx];
+    <span class="k">if</span> (ex-&gt;is_load &amp;&amp; ex-&gt;rd != 0 &amp;&amp;
+        ((id-&gt;uses1 &amp;&amp; id-&gt;rs1 == ex-&gt;rd) ||
+         (id-&gt;uses2 &amp;&amp; id-&gt;rs2 == ex-&gt;rd))) lu = 1;   <span class="c">/* ④ 仅 load-use */</span>
+}</pre>
+</div>
+
+<ol class="annot">
+  <li>MEM 段的指令若发生数据缺失，整个前端必须冻结：后面指令即使继续流动也无法越过它写回，冻结比逐级插入气泡更符合真实硬件。</li>
+  <li>取指缺失只冻结 IF，ID 段插入气泡，后续段照常前进。</li>
+  <li>分支在 EX 段判定，此时 IF 与 ID 中已有两条错误路径指令。冲刷把 <span class="mono">fetch</span> 回退 2，并丢弃这两条尚未执行的指令。</li>
+  <li>算术指令之间的依赖由 EX/MEM、MEM/WB 旁路解决，只有“load 的结果在 EX 段末尾才可用”无法转发，必须停 1 拍。</li>
+</ol>
+
+<h3>5.2　时空图：一次 load-use 与一次分支冲刷</h3>
+<p>下面用一段 6 条指令的序列说明时序模型的实际输出。假设 <span class="mono">lw</span> 的数据 Cache 命中，因此只有 load-use 停顿与分支冲刷两类气泡。</p>
+
+<figure>
+  <table class="gan">
+    <thead>
+      <tr><th>指令</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th><th>8</th><th>9</th><th>10</th><th>11</th><th>12</th><th>13</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>I0 add a0,a1,a2</td><td class="f">F</td><td class="d">D</td><td class="e">E</td><td class="m">M</td><td class="w">W</td><td class="z"></td><td class="z"></td><td class="z"></td><td class="z"></td><td class="z"></td><td class="z"></td><td class="z"></td><td class="z"></td></tr>
+      <tr><td>I1 lw t0,0(sp)</td><td class="z"></td><td class="f">F</td><td class="d">D</td><td class="e">E</td><td class="m">M</td><td class="w">W</td><td class="z"></td><td class="z"></td><td class="z"></td><td class="z"></td><td class="z"></td><td class="z"></td><td class="z"></td></tr>
+      <tr><td>I2 add a0,a0,t0</td><td class="z"></td><td class="z"></td><td class="f">F</td><td class="d">D</td><td class="d">D</td><td class="e">E</td><td class="m">M</td><td class="w">W</td><td class="z"></td><td class="z"></td><td class="z"></td><td class="z"></td><td class="z"></td></tr>
+      <tr><td>I3 beq a0,zero,L</td><td class="z"></td><td class="z"></td><td class="z"></td><td class="f">F</td><td class="f">F</td><td class="d">D</td><td class="e">E</td><td class="m">M</td><td class="w">W</td><td class="z"></td><td class="z"></td><td class="z"></td><td class="z"></td></tr>
+      <tr><td>I4 addi a1,a1,1</td><td class="z"></td><td class="z"></td><td class="z"></td><td class="z"></td><td class="z"></td><td class="f">F</td><td class="x">×</td><td class="f">F</td><td class="d">D</td><td class="e">E</td><td class="m">M</td><td class="w">W</td><td class="z"></td></tr>
+      <tr><td>I5 addi a0,a0,1</td><td class="z"></td><td class="z"></td><td class="z"></td><td class="z"></td><td class="z"></td><td class="z"></td><td class="x">×</td><td class="z"></td><td class="f">F</td><td class="d">D</td><td class="e">E</td><td class="m">M</td><td class="w">W</td></tr>
+    </tbody>
+  </table>
+  <div class="gan-note">F 取指　D 译码　E 执行　M 访存　W 写回　× 被冲刷　·　I2 在 D 段重复一拍（load-use 阻塞）；I4/I5 在分支成立的下一拍被冲刷，随后重新取指。</div>
+  <figcaption><b>图 2　时空图。</b>6 条指令共 13 拍：理想为 6 + 4 = 10 拍，load-use 增加 1 拍，分支冲刷增加 2 拍。该图与 <span class="mono">pipe_print_diagram()</span> 的输出编码一致（F/D/E/M/W）。</figcaption>
+</figure>
+
+<h3>5.3　指标定义</h3>
+<table class="t">
+  <thead><tr><th style="width:27%">指标</th><th>公式</th><th style="width:32%">含义</th></tr></thead>
+  <tbody>
+    <tr><td>理想周期</td><td>n + 4</td><td>无任何冒险时的流水线周期数</td></tr>
+    <tr><td>顺序基准</td><td>5n</td><td>同样五段但逐条执行（多周期）</td></tr>
+    <tr><td>CPI</td><td>实际周期 / n</td><td>理想值接近 1，冒险越多越大</td></tr>
+    <tr><td>加速比</td><td>5n / 实际周期</td><td>相对顺序执行；上限为 5n/(n+4)</td></tr>
+    <tr><td>吞吐率</td><td>n / 实际周期</td><td>每周期完成的指令数</td></tr>
+  </tbody>
+</table>
+<p>同时统计 <span class="mono">stall_loaduse / stall_branch / stall_icache / stall_dcache</span> 四类停顿。只看 CPI 无法判断瓶颈，拆开之后才能回答“这一版程序是被分支拖慢，还是被 Cache 拖慢”。</p>
+</section>
+
+<!-- 06 -->
+<section id="s6">
+<h2><span class="num">06</span>Cache 层次</h2>
+<p>Cache 为组相联结构，地址按位划分为 tag、组号与块内偏移。默认配置为 64 组 × 4 路 × 16 字节，容量 4 KiB：</p>
+
+<figure>
+  <div class="addr">
+    <div style="flex:22">tag（22 位）<span>block / nsets</span></div>
+    <div style="flex:6">组号（6 位）<span>block % 64</span></div>
+    <div style="flex:4">块内偏移（4 位）<span>addr % 16</span></div>
+  </div>
+  <figcaption><b>图 3　32 位地址的划分。</b>先右移 4 位得到块号；块号对 64 取模得到组号，除以 64 得到 tag。块大小必须是 2 的幂，代码在构造时显式检查。</figcaption>
+</figure>
+
+<div class="code">
+  <div class="cap"><span>src/cache.c · 访问、替换与写策略</span><span class="path">cache.c:53</span></div>
+<pre>uint32_t block = addr &gt;&gt; c-&gt;bshift;
+<span class="k">int</span>      set   = (<span class="k">int</span>)(block % c-&gt;nsets);
+uint32_t tag   = block / c-&gt;nsets;          <span class="c">/* ① 位划分            */</span>
+
+<span class="k">for</span> (w = 0; w &lt; c-&gt;ways; w++)               <span class="c">/* ② 逐路比较 tag      */</span>
+    <span class="k">if</span> (c-&gt;valid[l] &amp;&amp; c-&gt;tag[l] == tag) { hit_way = w; <span class="k">break</span>; }
+
+<span class="k">if</span> (hit_way &gt;= 0) {
+    c-&gt;age[l] = ++c-&gt;tick;                   <span class="c">/* ③ 刷新 LRU 时间戳   */</span>
+    <span class="k">if</span> (is_write &amp;&amp; c-&gt;write_back) c-&gt;dirty[l] = 1;
+    <span class="k">return</span> 0;
+}
+<span class="c">/* 缺失：写直达 + 不写分配时直接写主存，不占行 */</span>
+<span class="k">if</span> (is_write &amp;&amp; !c-&gt;write_back) <span class="k">return</span> 1;
+
+<span class="c">/* ④ 优先空闲行，否则淘汰最久未用；脏块回写计数 */</span>
+<span class="k">if</span> (c-&gt;valid[victim] &amp;&amp; c-&gt;dirty[victim]) c-&gt;writebacks++;</pre>
+</div>
+
+<ol class="annot">
+  <li>用整数除法与取模而不是位运算，使组数不必是 2 的幂；代价是编译器的除法开销，但对模拟器可忽略。</li>
+  <li>四路并行比较是组相联的核心：先比 valid，再比 tag，命中即停。</li>
+  <li>时间戳单调递增，淘汰时取最小值即为 LRU，无需移动队列。</li>
+  <li>写回 + 写分配时，缺失的写也要先把块调入并置脏；写直达 + 不写分配则直接写主存，因此 64 次冲突写会产生 64 次缺失但 0 次回写。</li>
+</ol>
+
+<table class="t">
+  <thead><tr><th style="width:26%">策略</th><th>写命中</th><th>写缺失</th><th style="width:26%">本项目</th></tr></thead>
+  <tbody>
+    <tr><td>写回 + 写分配</td><td>只置脏位</td><td>调入块后写，置脏</td><td>默认（I/D-Cache）</td></tr>
+    <tr><td>写直达 + 不写分配</td><td>同时写 Cache 与主存</td><td>直接写主存，不占行</td><td>由 <span class="mono">write_back=0</span> 支持</td></tr>
+  </tbody>
+</table>
+
+<p>AMAT 由命中率直接推出：<span class="mono">AMAT = 命中时间 + 缺失率 × 缺失代价</span>。默认缺失代价 10 拍，命中时间按 1 拍计，因此 D-Cache 命中率每下降 1 个百分点，AMAT 约增加 0.1 拍。</p>
+</section>
+
+<!-- 07 -->
+<section id="s7">
+<h2><span class="num">07</span>指标体系与验收</h2>
+<p><span class="mono">tests/run_tests.sh</span> 用 7 个汇编程序覆盖数据通路、冒险与 Cache 行为，并对输出中的关键数字做断言。所有期望值都来自程序语义，而不是“跑出来是多少就写多少”。</p>
+
+<table class="t">
+  <thead><tr><th style="width:11%">用例</th><th style="width:30%">程序</th><th>验证点</th></tr></thead>
+  <tbody>
+    <tr><td>01</td><td>sum100：循环累加 1..100</td><td>a0 = 5050、a1 = 100；CPI ≥ 1；实际周期 ≥ 理想周期；分支气泡 &gt; 0</td></tr>
+    <tr><td>02</td><td>mem：数组写入与读回</td><td>a0 = 120；D-Cache 访问次数 &gt; 0</td></tr>
+    <tr><td>03</td><td>loaduse：load 后立即使用</td><td>a0 = 36；load-use 停顿 ≥ 8 拍</td></tr>
+    <tr><td>04</td><td>branch：密集分支</td><td>a0 = 100；分支气泡 ≥ 98 拍</td></tr>
+    <tr><td>05</td><td>cache_stream：顺序访问 2 KiB</td><td>a0 = 130816；D-Cache 命中率 &gt; 85%；块长 64 B 时 &gt; 95%</td></tr>
+    <tr><td>06</td><td>cache_conflict：步长 1 KiB</td><td>直接映射 16 组时访问 64 次、缺失 64 次、命中率 0%</td></tr>
+    <tr><td>07</td><td>func：递归 fib(10)</td><td>a0 = 55；跳转气泡 &gt; 0</td></tr>
+    <tr><td>08</td><td>时空图与错误处理</td><td>可打印时空图；非法汇编必须报错退出</td></tr>
+  </tbody>
+</table>
+
+<p>用例 05 还包含一组对照：关闭 Cache 后 CPI 不得增大。因为在无 Cache 缺失代价的模型里，理想流水线本来就不会停顿；若关闭 Cache 反而更慢，说明缺失罚款被重复计入。用例 06 则是冲突缺失的教科书场景：16 组直接映射、步长 1024 B，两个地址映射到同一组，每次访问都互相驱逐，命中率必然为 0。</p>
+
+<div class="note"><b>为什么用区间断言。</b>周期数依赖于具体实现细节（例如缺失代价何时计入），但“load-use 至少停 8 次”“分支气泡至少 98 拍”“直接映射冲突必为 0% 命中”这些结论只由机制决定。断言机制而非具体数字，测试才不会因为无关改动而失效。</div>
+</section>
+
+<!-- 08 -->
+<section id="s8">
+<h2><span class="num">08</span>实现中的关键问题</h2>
+
+<table class="t">
+  <thead><tr><th style="width:30%">问题</th><th>原因</th><th style="width:36%">处理</th></tr></thead>
+  <tbody>
+    <tr><td>周期数比预期少</td><td>只对 load/store 访问 D-Cache，漏掉取指</td><td>IF 段对每条指令的 PC 访问 I-Cache，缺失则阻塞 penalty 拍</td></tr>
+    <tr><td>分支后重复执行</td><td>冲刷后仅回退取指指针，未清空 IF/ID 中的错误路径</td><td>丢弃两级并 <span class="mono">fetch -= 2</span>，因为这两条尚未写回</td></tr>
+    <tr><td>load-use 停顿偏多</td><td>把所有 RAW 依赖都当成 load-use</td><td>只有 <span class="mono">is_load</span> 且目标寄存器非 x0 才阻塞；其余靠转发</td></tr>
+    <tr><td>D-Cache 缺失后周期错乱</td><td>冻结 MEM 却让 WB 也停住</td><td>MEM → WB 始终前进，只冻结 MEM 及之前</td></tr>
+    <tr><td>时空图错位</td><td>进入各段的周期未记录</td><td>每拍写入 <span class="mono">enter[idx*5+stage]</span>，绘图只读该表</td></tr>
+    <tr><td>块大小非法</td><td>非 2 的幂导致位移划分错误</td><td><span class="mono">cache_new</span> 中显式检查并返回 NULL</td></tr>
+  </tbody>
+</table>
+
+<p>这些问题有一个共同点：它们不会让程序崩溃，只会让数字“看起来差不多”。因此除了单元测试，项目还提供 <span class="mono">--trace</span>、<span class="mono">--diagram</span>、<span class="mono">--no-cache</span> 与可调 Cache 参数，用于把抽象指标还原成可逐拍核对的过程。</p>
+</section>
+
+<!-- 09 -->
+<section id="s9">
+<h2><span class="num">09</span>边界与演进</h2>
+<div class="twocol">
+  <div>
+    <h4>当前模型不包含</h4>
+    <ul>
+      <li>分支预测（一律在 EX 段判定并冲刷）</li>
+      <li>多发射、乱序执行与寄存器重命名</li>
+      <li>TLB、虚拟内存与缺页</li>
+      <li>Cache 数据阵列（只模拟 tag/valid/dirty）</li>
+      <li>浮点与压缩指令扩展</li>
+    </ul>
+  </div>
+  <div>
+    <h4>可继续的方向</h4>
+    <ul>
+      <li>加入静态/动态分支预测，对比冲刷次数</li>
+      <li>支持多级 Cache 与写缓冲</li>
+      <li>把流水线与 Cache 的交互做成可配置时序</li>
+      <li>导出 CSV，与理论曲线对照</li>
+    </ul>
+  </div>
+</div>
+<p>模拟器的价值在于“可控”：每增加一个机制，都应能在时空图或停顿计数上看到它的影响。若扩展后指标不再可解释，说明模型已经过复杂，需要先简化再前进。</p>
+</section>
+
+<!-- 10 -->
+<section id="s10">
+<h2><span class="num">10</span>复现步骤与方法小结</h2>
+
+<div class="code">
+  <div class="cap"><span>构建与运行</span><span class="path">Makefile</span></div>
+<pre>make                                  <span class="c"># 生成 bin/rvsim</span>
+./bin/rvsim asm/01_sum100.s --diagram 20   <span class="c"># 累加 + 时空图</span>
+./bin/rvsim asm/03_loaduse.s               <span class="c"># 观察 load-use 停顿</span>
+./bin/rvsim asm/06_cache_conflict.s --sets 16 --ways 1 --block 16
+make test                             <span class="c"># 全部断言</span></pre>
+</div>
+<p>常用参数：<span class="mono">--sets / --ways / --block / --penalty</span> 调整 Cache，<span class="mono">--no-cache</span> 关闭存储层次，<span class="mono">--trace</span> 打印动态指令流，<span class="mono">--diagram N</span> 限制时空图行数。</p>
+
+<div class="method">
+  <h4 style="margin:0 0 8px;font-size:14px;letter-spacing:.06em;color:var(--navy)">方法小结</h4>
+  <ul>
+    <li><strong>把语义与时序解耦。</strong>功能模拟只回答“执行什么”，时序模型只回答“何时执行”，trace 是两者之间唯一的契约。</li>
+    <li><strong>用优先级消除歧义。</strong>同一拍可能同时发生多种冒险，固定的判定顺序让模型确定、可复现，也逼着实现者想清楚每种冲突的真实代价。</li>
+    <li><strong>断言机制而不是数字。</strong>“冲突缺失命中率为 0”“load-use 至少停 8 次”这类结论只由结构决定，是比具体周期数更稳健的验收标准。</li>
+  </ul>
+</div>
+
+<footer>
+  <span>RISC-V 流水线与 Cache 模拟器 · 实现可视化报告</span>
+  <span>源码路径：C:\Users\31367\Desktop\计组-RISCV流水线Cache模拟器</span>
+</footer>
+</section>
+
+</main>
+</div>
+</body>
+</html>

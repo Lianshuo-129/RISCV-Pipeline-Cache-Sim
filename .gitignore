@@ -1,0 +1,25 @@
+# C 编译产物
+*.o
+*.obj
+*.exe
+*.out
+*.a
+*.so
+*.dylib
+*.dll
+
+# Makefile 生成目录
+/build/
+/bin/
+
+# 覆盖率与调试临时文件
+*.gcda
+*.gcno
+*.gcov
+coverage/
+
+# 编辑器和系统文件
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
