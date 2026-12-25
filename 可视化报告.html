@@ -103,15 +103,129 @@
     table.gan th:first-child,table.gan td:first-child{width:78px}
   }
   @media print{body{background:#fff}aside{display:none}.shell{display:block;padding:0}h2{page-break-after:avoid}figure,.code,table.t{page-break-inside:avoid}}
+
+
+  /* ======================================================================
+     交互增强层（所有页面共用）：阅读进度 · 目录联动 · 可交互实验面板
+     ====================================================================== */
+  :root{--green:#2f5d46;--green-soft:#e6ede9;--amber:#8a6420;--amber-soft:#f3efe2}
+  #progress{position:fixed;top:0;left:0;height:3px;width:0;background:var(--wine);z-index:200;pointer-events:none}
+  .skip{position:absolute;left:-9999px;top:8px;z-index:300;background:var(--navy);color:#fff;padding:8px 14px;text-decoration:none;font-size:14px}
+  .skip:focus{left:12px}
+  :focus-visible{outline:2px solid var(--wine);outline-offset:2px}
+  aside a.active{color:var(--navy);border-bottom-color:var(--navy);font-weight:600}
+  aside a.active::before{color:var(--wine)}
+  .toc-toggle{display:none;font:inherit;font-size:12.5px;color:var(--navy);background:transparent;border:1px solid var(--rule);padding:4px 12px;cursor:pointer;margin-bottom:8px}
+  .toc-toggle:hover{background:var(--navy-soft);border-color:var(--navy)}
+  .actions{position:fixed;right:14px;bottom:16px;display:flex;flex-direction:column;gap:8px;z-index:150}
+  .actions button{width:40px;height:40px;border-radius:50%;border:1px solid #c3bdaf;background:var(--white);color:var(--navy);font:600 10.5px/1 "Segoe UI","Microsoft YaHei",sans-serif;letter-spacing:.04em;cursor:pointer;box-shadow:0 2px 10px rgba(40,35,20,.12);opacity:.9}
+  .actions button:hover{background:var(--navy-soft);opacity:1;border-color:var(--navy)}
+  .code .cap{align-items:center;flex-wrap:wrap}
+  .code .cap .path{overflow-wrap:anywhere}
+  .copybtn{font:inherit;font-size:11px;color:var(--navy);background:#fff;border:1px solid #cfc9bb;padding:1px 8px;cursor:pointer;white-space:nowrap;margin-left:auto;flex-shrink:0}
+  .copybtn:hover{border-color:var(--navy);background:var(--navy-soft)}
+  .copybtn.done{color:var(--green);border-color:var(--green)}
+
+  /* ---------- 交互实验面板 ---------- */
+  .lab{background:var(--white);border:1px solid var(--rule);margin:26px 0;padding:20px 24px 18px}
+  figure.lab{padding:20px 24px 16px}
+  .lab-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px 18px;flex-wrap:wrap;margin-bottom:14px}
+  .lab-title{font-size:12.5px;letter-spacing:.12em;color:var(--wine);font-weight:600;text-transform:uppercase}
+  .lab-sub{font-size:12.5px;color:var(--muted);line-height:1.6;margin-top:2px}
+  .controls{display:flex;flex-wrap:wrap;gap:7px;align-items:center}
+  .btn{font:inherit;font-size:12.5px;line-height:1.4;padding:4px 11px;border:1px solid #c3bdaf;background:#fff;color:var(--navy);cursor:pointer;border-radius:2px}
+  .btn:hover{border-color:var(--navy);background:var(--navy-soft)}
+  .btn.on,.btn[aria-pressed="true"]{background:var(--navy);border-color:var(--navy);color:#fff}
+  .btn:disabled{opacity:.38;cursor:default}
+  .btn.mono{font-family:Consolas,"Cascadia Mono",monospace;font-size:12px}
+  .ctl{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:#4a4a43}
+  select.ctl-in,input.ctl-in{font:inherit;font-size:12.5px;color:var(--navy);background:#fff;border:1px solid #c3bdaf;padding:3px 6px;border-radius:2px}
+  input.ctl-in{font-family:Consolas,monospace}
+  input[type=range]{accent-color:var(--wine);vertical-align:middle}
+  .stat-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:8px;margin:14px 0 4px}
+  .stat{border:1px solid #e2ddd1;background:#fbfaf6;padding:8px 11px;min-width:0}
+  .stat .k{display:block;font-size:10.5px;letter-spacing:.08em;color:var(--muted);line-height:1.5}
+  .stat .v{display:block;font-family:Georgia,"Songti SC",serif;font-size:19px;line-height:1.35;color:var(--navy);font-variant-numeric:tabular-nums}
+  .stat .v small{font-size:11px;color:var(--muted);font-family:"Segoe UI","Microsoft YaHei",sans-serif;font-weight:400}
+  .hint{font-size:12.2px;color:var(--muted);line-height:1.7;margin:10px 0 0}
+  .hint code,.lab code{font-family:Consolas,"Cascadia Mono",monospace;font-size:.93em;background:var(--code);padding:1px 4px}
+  .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+  .legend-inline{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;font-size:11.5px;color:var(--muted);margin-top:8px}
+  .legend-inline i{display:inline-block;width:9px;height:9px;margin-right:5px;vertical-align:-1px;border:1px solid transparent}
+  .sw-hit{background:var(--green)} .sw-miss{background:var(--wine)}
+
+  @media (max-width:980px){
+    .toc-toggle{display:inline-block}
+    aside ol{display:none}
+    aside ol.open{display:block}
+    .lab,figure.lab{padding:16px}
+  }
+  @media (max-width:700px){
+    main table.t{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}
+    figure{overflow-x:auto}
+    .actions{right:8px;bottom:10px}
+  }
+  @media print{
+    #progress,.actions,.toc-toggle,.copybtn,.lab .controls{display:none !important}
+    .lab{page-break-inside:avoid}
+    aside ol{display:block !important}
+  }
+  @media (prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto}
+    *{animation:none !important;transition:none !important}
+  }
+
+  /* ================= RISC-V · 流水线回放 / Cache 实验室 ================= */
+  .pipe-controls{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:4px 0 12px}
+  .pipe-controls input[type=range]{flex:1 1 150px;min-width:120px}
+  .pipe-readout{font:12px/1.5 Consolas,"Cascadia Mono",monospace;color:var(--navy);white-space:nowrap;min-width:112px;text-align:center}
+  .ganwrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  table.gan.player{min-width:650px}
+  table.gan.player td.now{box-shadow:inset 0 0 0 2px var(--navy)}
+  table.gan.player th.now{background:var(--navy);color:#fff}
+  table.gan.player td.now:not(.z){font-weight:700}
+  table.gan.player tr.nowrow td:first-child{color:var(--wine);font-weight:700}
+  .cycle-note{font-size:12.8px;line-height:1.65;color:#3a3a34;background:#fbfaf6;border-left:2px solid var(--navy);padding:8px 12px;margin:10px 0 2px;min-height:44px}
+  .cycle-note b{color:var(--navy);font-weight:600}
+  .cycle-stages{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:6px;font:11.5px/1.5 Consolas,"Cascadia Mono",monospace;color:#4a4a43}
+  .cycle-stages span b{color:var(--wine);font-weight:600;margin-right:4px}
+  .stage-legend{display:inline-flex;flex-wrap:wrap;gap:4px 10px;align-items:center;font-size:11.5px;color:var(--muted)}
+  .stage-legend i{font:normal 10.5px/1.4 Consolas,monospace;display:inline-block;width:18px;text-align:center;border:1px solid #ddd8cc;padding:1px 0;margin-right:3px}
+  .stage-legend i.f{background:#e9eef2;color:var(--navy)}
+  .stage-legend i.d{background:#e6ede9;color:var(--green)}
+  .stage-legend i.e{background:#f3efe2;color:#6b5a24}
+  .stage-legend i.m{background:#f1e7e7;color:var(--wine)}
+  .stage-legend i.w{background:#e9e7f0;color:#4a3f6b}
+  .cache-controls{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin:12px 0 14px}
+  .cache-controls .ctl b{font-weight:600;color:var(--navy)}
+  .addrwrap{overflow-x:auto}
+  .cache-addr .addr div{padding:8px 6px}
+  .cache-addr .addr-val{display:block;font-size:10.5px;color:var(--wine);font-family:Consolas,monospace;margin-top:2px}
+  .cache-addrout{font:12px/1.7 Consolas,"Cascadia Mono",monospace;color:#4a4a43;margin:8px 0 0;overflow-wrap:anywhere}
+  .cache-tracewrap{margin-top:14px}
+  #cacheTrace{display:block;width:100%;height:40px;border:1px solid #e2ddd1;background:#fdfcf9}
+  .cache-verdict{font-size:13px;line-height:1.7;color:#3a3a34;margin:12px 0 0;padding-top:10px;border-top:1px dashed #ddd8cc}
+  .cache-compare{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:11.5px;color:var(--muted);margin-top:6px}
+  .cache-compare b{color:var(--navy);font-weight:600}
+  @media (max-width:700px){
+    .addrwrap .cache-addr{min-width:560px}
+    .pipe-controls .btn{padding:3px 8px}
+    .pipe-readout{min-width:90px}
+    .cache-controls{gap:8px 10px}
+  }
+
 </style>
 </head>
 <body>
+<div id="progress" aria-hidden="true"></div>
+<a class="skip" href="#main">跳到正文</a>
 <div class="shell">
 
 <aside>
   <p class="aside-title">RV32I Simulator</p>
   <div class="aside-sub">Implementation Report</div>
-  <ol>
+  <button class="toc-toggle" id="tocToggle" type="button" aria-expanded="true" aria-controls="tocList">收起目录 ▴</button>
+  <ol id="tocList" class="open">
     <li><a href="#s1">实验目标与设计策略</a></li>
     <li><a href="#s2">总体架构</a></li>
     <li><a href="#s3">汇编器与主存</a></li>
@@ -126,7 +240,7 @@
   <p class="foot">计算机组成原理课程设计<br>C99 · RV32I 子集<br>2026</p>
 </aside>
 
-<main>
+<main id="main">
 
 <header>
   <div class="eyebrow">Computer Organization · Course Project</div>
@@ -268,24 +382,29 @@ lu = 0;
 </ol>
 
 <h3>5.2　时空图：一次 load-use 与一次分支冲刷</h3>
-<p>下面用一段 6 条指令的序列说明时序模型的实际输出。假设 <span class="mono">lw</span> 的数据 Cache 命中，因此只有 load-use 停顿与分支冲刷两类气泡。</p>
+<p>下面用一段 6 条指令的序列说明时序模型的实际输出。假设 <span class="mono">lw</span> 的数据 Cache 命中（本演示不模拟 Cache 缺失），因此只有 load-use 停顿与分支冲刷两类气泡。</p>
 
-<figure>
-  <table class="gan">
-    <thead>
-      <tr><th>指令</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th><th>8</th><th>9</th><th>10</th><th>11</th><th>12</th><th>13</th></tr>
-    </thead>
-    <tbody>
-      <tr><td>I0 add a0,a1,a2</td><td class="f">F</td><td class="d">D</td><td class="e">E</td><td class="m">M</td><td class="w">W</td><td class="z"></td><td class="z"></td><td class="z"></td><td class="z"></td><td class="z"></td><td class="z"></td><td class="z"></td><td class="z"></td></tr>
-      <tr><td>I1 lw t0,0(sp)</td><td class="z"></td><td class="f">F</td><td class="d">D</td><td class="e">E</td><td class="m">M</td><td class="w">W</td><td class="z"></td><td class="z"></td><td class="z"></td><td class="z"></td><td class="z"></td><td class="z"></td><td class="z"></td></tr>
-      <tr><td>I2 add a0,a0,t0</td><td class="z"></td><td class="z"></td><td class="f">F</td><td class="d">D</td><td class="d">D</td><td class="e">E</td><td class="m">M</td><td class="w">W</td><td class="z"></td><td class="z"></td><td class="z"></td><td class="z"></td><td class="z"></td></tr>
-      <tr><td>I3 beq a0,zero,L</td><td class="z"></td><td class="z"></td><td class="z"></td><td class="f">F</td><td class="f">F</td><td class="d">D</td><td class="e">E</td><td class="m">M</td><td class="w">W</td><td class="z"></td><td class="z"></td><td class="z"></td><td class="z"></td></tr>
-      <tr><td>I4 addi a1,a1,1</td><td class="z"></td><td class="z"></td><td class="z"></td><td class="z"></td><td class="z"></td><td class="f">F</td><td class="x">×</td><td class="f">F</td><td class="d">D</td><td class="e">E</td><td class="m">M</td><td class="w">W</td><td class="z"></td></tr>
-      <tr><td>I5 addi a0,a0,1</td><td class="z"></td><td class="z"></td><td class="z"></td><td class="z"></td><td class="z"></td><td class="z"></td><td class="x">×</td><td class="z"></td><td class="f">F</td><td class="d">D</td><td class="e">E</td><td class="m">M</td><td class="w">W</td></tr>
-    </tbody>
-  </table>
-  <div class="gan-note">F 取指　D 译码　E 执行　M 访存　W 写回　× 被冲刷　·　I2 在 D 段重复一拍（load-use 阻塞）；I4/I5 在分支成立的下一拍被冲刷，随后重新取指。</div>
-  <figcaption><b>图 2　时空图。</b>6 条指令共 13 拍：理想为 6 + 4 = 10 拍，load-use 增加 1 拍，分支冲刷增加 2 拍。该图与 <span class="mono">pipe_print_diagram()</span> 的输出编码一致（F/D/E/M/W）。</figcaption>
+<figure class="lab" id="pipe-lab">
+  <div class="lab-head">
+    <div><div class="lab-title">交互实验 · 五段流水线时空图回放</div><div class="lab-sub">点选指令序列，用「上一拍 / 下一拍」逐周期观察每拍占用、气泡与冲刷；也可以自动播放。</div></div>
+    <div class="controls" id="pipePresets" role="group" aria-label="选择指令序列"></div>
+  </div>
+  <div class="pipe-controls">
+    <button type="button" class="btn" id="pipePrev">← 上一拍</button>
+    <button type="button" class="btn" id="pipePlay" aria-pressed="false">▶ 播放</button>
+    <button type="button" class="btn" id="pipeNext">下一拍 →</button>
+    <button type="button" class="btn" id="pipeReset">重置</button>
+    <input type="range" id="pipeRange" min="1" max="13" value="1" aria-label="选择周期">
+    <output class="pipe-readout" id="pipeReadout">第 1 / 13 拍</output>
+  </div>
+  <div class="stage-legend" aria-label="阶段图例">
+    <span><i class="f">F</i>IF 取指</span><span><i class="d">D</i>ID 译码</span><span><i class="e">E</i>EX 执行</span><span><i class="m">M</i>MEM 访存</span><span><i class="w">W</i>WB 写回</span>
+  </div>
+  <div class="ganwrap" id="pipeTableWrap"></div>
+  <div class="cycle-note" id="pipeNote" aria-live="polite"></div>
+  <div class="stat-row" id="pipeStats"></div>
+  <p class="hint">时空图由浏览器按 <span class="mono">src/pipeline.c</span> 的 <span class="mono">pipe_run()</span> 规则逐拍生成（无 Cache 缺失的简化场景）：分支成立时 IF/ID 中已取到的指令会被作废并重新取指，但这些被冲刷的项没有 enter 记录，不在最终 trace 的时空图中画出。默认示例 n = 6：理想 10 拍 + load-use 1 拍 + 分支冲刷 2 拍 = 13 拍。</p>
+  <figcaption><b>图 2　五段流水线时空图（可逐拍回放）。</b>默认示例中 I2 在 ID 多停一拍（load-use）；I3 在 EX 判定分支成立后作废已取指令并重新取指，于是 I4 / I5 的首次 F 落在第 8、9 拍。可切换「无冒险 / 仅 load-use / 仅分支冲刷」做对照：实际周期分别为 9 / 10 / 11 拍。</figcaption>
 </figure>
 
 <h3>5.3　指标定义</h3>
@@ -307,13 +426,31 @@ lu = 0;
 <h2><span class="num">06</span>Cache 层次</h2>
 <p>Cache 为组相联结构，地址按位划分为 tag、组号与块内偏移。默认配置为 64 组 × 4 路 × 16 字节，容量 4 KiB：</p>
 
-<figure>
-  <div class="addr">
-    <div style="flex:22">tag（22 位）<span>block / nsets</span></div>
-    <div style="flex:6">组号（6 位）<span>block % 64</span></div>
-    <div style="flex:4">块内偏移（4 位）<span>addr % 16</span></div>
+<figure class="lab" id="cache-lab">
+  <div class="lab-head">
+    <div><div class="lab-title">交互实验 · Cache 参数实验室</div><div class="lab-sub">按 <span class="mono">cache.c</span> 的 LRU + 写回 / 写分配规则，在浏览器里重放来自汇编用例的访存模式（含一段观察冲突驱逐的回访序列）。</div></div>
+    <div class="controls" id="cachePresets" role="group" aria-label="选择访问序列"></div>
   </div>
-  <figcaption><b>图 3　32 位地址的划分。</b>先右移 4 位得到块号；块号对 64 取模得到组号，除以 64 得到 tag。块大小必须是 2 的幂，代码在构造时显式检查。</figcaption>
+  <div class="cache-controls">
+    <label class="ctl">组数 <select class="ctl-in" id="cacheSets"><option value="4">4</option><option value="8">8</option><option value="16">16</option><option value="32">32</option><option value="64" selected>64</option></select></label>
+    <label class="ctl">相联度（路） <select class="ctl-in" id="cacheWays"><option value="1">1</option><option value="2">2</option><option value="4" selected>4</option><option value="8">8</option></select></label>
+    <label class="ctl">块大小 <select class="ctl-in" id="cacheBlock"><option value="8">8 B</option><option value="16" selected>16 B</option><option value="32">32 B</option><option value="64">64 B</option></select></label>
+    <label class="ctl">缺失代价 <input type="range" id="cachePenalty" min="1" max="30" step="1" value="10"> <output id="cachePenaltyOut">10</output> 拍</label>
+    <span class="ctl">容量 <b id="cacheCapacity">4 KiB</b></span>
+  </div>
+  <div class="addrwrap"><div class="addr cache-addr" id="cacheAddrBar" aria-label="32 位地址的 tag / 组号 / 块内偏移划分"></div></div>
+  <div class="cache-addrout" id="cacheAddrInfo"></div>
+  <div class="stat-row" id="cacheStats"></div>
+  <div class="cache-tracewrap">
+    <div style="display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;font-size:11.5px;color:var(--muted)">
+      <span>逐次访问结果（从左到右，每一小条是一次访问）</span>
+      <span class="legend-inline" style="margin-top:0"><span><i class="sw-hit"></i>命中</span><span><i class="sw-miss"></i>缺失</span></span>
+    </div>
+    <canvas id="cacheTrace" height="40" role="img" aria-label="访存命中与缺失的时间线"></canvas>
+  </div>
+  <div class="cache-verdict" id="cacheVerdict"></div>
+  <p class="hint">「顺序扫描」与「1 KiB 步长冲突」分别复现 <span class="mono">asm/05_cache_stream.s</span>、<span class="mono">asm/06_cache_conflict.s</span> 的访存模式；「冲突回访」则在 06 的地址模式上让 4 个同组地址循环 16 轮，用来单独观察冲突驱逐。点选预设会同时恢复该序列的推荐参数（64/4/16 或 16/1/16），之后可以自由改参数观察命中率、AMAT 与回写次数。为便于用二进制位数画图，这里只提供 2 的幂的组数；<span class="mono">cache.c</span> 本身用 <span class="mono">%</span> / <span class="mono">/</span> 支持任意组数。</p>
+  <figcaption><b>图 3　Cache 参数实验室。</b>先把地址按位划分为 tag、组号与块内偏移（偏移 <span class="mono">log₂(block)</span> 位，组号 <span class="mono">log₂(sets)</span> 位，其余为 tag），再逐次访问按 LRU 查找、替换；写回策略下写缺失要写分配并置脏。 <span class="mono">AMAT = 1 + 缺失率 × 缺失代价</span>。</figcaption>
 </figure>
 
 <div class="code">
@@ -374,7 +511,7 @@ uint32_t tag   = block / c-&gt;nsets;          <span class="c">/* ① 位划分 
   </tbody>
 </table>
 
-<p>用例 05 还包含一组对照：关闭 Cache 后 CPI 不得增大。因为在无 Cache 缺失代价的模型里，理想流水线本来就不会停顿；若关闭 Cache 反而更慢，说明缺失罚款被重复计入。用例 06 则是冲突缺失的教科书场景：16 组直接映射、步长 1024 B，两个地址映射到同一组，每次访问都互相驱逐，命中率必然为 0。</p>
+<p>用例 05 还包含一组对照：关闭 Cache 后 CPI 不得增大。关闭 Cache 只移除 I-Cache / D-Cache 缺失带来的停顿，load-use 与分支气泡仍在；若没有 Cache 缺失反而更慢，就说明缺失代价被重复计入或统计有误。用例 06 是冲突地址映射的典型配置：16 组直接映射、块长 16 B、步长 1024 B，64 个地址全部落在同一组。不过每个地址只访问一次，64 次缺失同时也是冷缺失；要单独观察冲突驱逐，可在图 3 的「冲突回访」序列（4 个地址 × 16 轮）中对比 1 路与 4 路的命中率。</p>
 
 <div class="note"><b>为什么用区间断言。</b>周期数依赖于具体实现细节（例如缺失代价何时计入），但“load-use 至少停 8 次”“分支气泡至少 98 拍”“直接映射冲突必为 0% 命中”这些结论只由机制决定。断言机制而非具体数字，测试才不会因为无关改动而失效。</div>
 </section>
@@ -450,11 +587,686 @@ make test                             <span class="c"># 全部断言</span></pre
 
 <footer>
   <span>RISC-V 流水线与 Cache 模拟器 · 实现可视化报告</span>
-  <span>源码路径：C:\Users\31367\Desktop\计组-RISCV流水线Cache模拟器</span>
+  <span>源码路径：C:\Users\31367\Desktop\项目组\计组-RISCV流水线Cache模拟器</span>
 </footer>
 </section>
 
 </main>
 </div>
+
+<div class="actions" aria-label="页面快捷操作">
+  <button type="button" id="printBtn" title="打印 / 另存为 PDF" aria-label="打印或另存为 PDF">PDF</button>
+  <button type="button" id="toTop" title="回到顶部" aria-label="回到顶部">↑</button>
+</div>
+
+<script>
+/* ===== 所有可视化报告共用的阅读增强 ===== */
+(function () {
+  'use strict';
+  var doc = document;
+
+  /* 阅读进度条 */
+  var bar = doc.getElementById('progress');
+  function updateProgress() {
+    if (!bar) return;
+    var h = doc.documentElement;
+    var max = h.scrollHeight - window.innerHeight;
+    var p = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+    bar.style.width = (p * 100).toFixed(2) + '%';
+  }
+
+  /* 目录高亮 */
+  var links = Array.prototype.slice.call(doc.querySelectorAll('aside a[href^="#"]'));
+  var sections = [];
+  links.forEach(function (a) {
+    var el = doc.getElementById(a.getAttribute('href').slice(1));
+    if (el) sections.push({ el: el, link: a });
+  });
+  function updateActive() {
+    if (!sections.length) return;
+    var mark = window.scrollY + window.innerHeight * 0.28;
+    var current = sections[0];
+    for (var i = 0; i < sections.length; i++) {
+      if (sections[i].el.getBoundingClientRect().top + window.scrollY <= mark) current = sections[i];
+    }
+    links.forEach(function (a) { a.classList.remove('active'); });
+    current.link.classList.add('active');
+    current.link.setAttribute('aria-current', 'location');
+    sections.forEach(function (s) { if (s.link !== current.link) s.link.removeAttribute('aria-current'); });
+  }
+
+  var ticking = false;
+  function onScroll() {
+    if (ticking) return;
+    ticking = true;
+    window.requestAnimationFrame(function () {
+      ticking = false;
+      updateProgress();
+      updateActive();
+    });
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('resize', onScroll);
+  updateProgress();
+  updateActive();
+
+  /* 打印按钮 */
+  var printBtn = doc.getElementById('printBtn');
+  if (printBtn) printBtn.addEventListener('click', function () { window.print(); });
+
+  /* 回到顶部 */
+  var topBtn = doc.getElementById('toTop');
+  if (topBtn) topBtn.addEventListener('click', function () {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+
+  /* 小屏目录折叠 */
+  var tocToggle = doc.getElementById('tocToggle');
+  var tocList = doc.getElementById('tocList');
+  if (tocToggle && tocList) {
+    tocToggle.addEventListener('click', function () {
+      var open = tocList.classList.toggle('open');
+      tocToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+      tocToggle.textContent = open ? '收起目录 ▴' : '展开目录 ▾';
+    });
+    var mobileToc = window.matchMedia ? window.matchMedia('(max-width: 980px)') : null;
+    var syncTocForWidth = function () {
+      var small = !!(mobileToc && mobileToc.matches);
+      tocList.classList.toggle('open', !small);
+      tocToggle.setAttribute('aria-expanded', small ? 'false' : 'true');
+      tocToggle.textContent = small ? '展开目录 ▾' : '收起目录 ▴';
+    };
+    syncTocForWidth();
+    if (mobileToc) {
+      if (mobileToc.addEventListener) mobileToc.addEventListener('change', syncTocForWidth);
+      else if (mobileToc.addListener) mobileToc.addListener(syncTocForWidth);
+    }
+  }
+
+  /* 代码块复制按钮 */
+  Array.prototype.forEach.call(doc.querySelectorAll('.code'), function (box) {
+    var pre = box.querySelector('pre');
+    var cap = box.querySelector('.cap');
+    if (!pre || !cap) return;
+    var btn = doc.createElement('button');
+    btn.type = 'button';
+    btn.className = 'copybtn';
+    btn.textContent = '复制';
+    btn.setAttribute('aria-label', '复制这段代码');
+    btn.addEventListener('click', function () {
+      var text = pre.innerText || pre.textContent || '';
+      function legacy() {
+        try {
+          var ta = doc.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.left = '-9999px';
+          doc.body.appendChild(ta);
+          ta.select();
+          var ok = doc.execCommand('copy');
+          doc.body.removeChild(ta);
+          return ok;
+        } catch (e) { return false; }
+      }
+      function done(ok) {
+        btn.textContent = ok ? '已复制 ✓' : '请手动复制';
+        if (ok) btn.classList.add('done');
+        setTimeout(function () { btn.textContent = '复制'; btn.classList.remove('done'); }, 1600);
+      }
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(legacy()); });
+      } else {
+        done(legacy());
+      }
+    });
+    cap.appendChild(btn);
+  });
+
+  /* 数字格式小工具，供页面脚本复用 */
+  window.ReportUI = {
+    fmt: function (v, d) {
+      if (!isFinite(v)) return '—';
+      return Number(v).toFixed(d == null ? 2 : d);
+    }
+  };
+})();
+
+/* ===== RISC-V 流水线 + Cache 模拟器 · 页面交互 ===== */
+(function () {
+  'use strict';
+  var doc = document;
+  function mk(tag, cls, text) {
+    var e = doc.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+
+  /* =====================================================================
+     1) 五段流水线时空图回放
+        逐行移植自 src/pipeline.c 的 pipe_run()（这里只演示无 Cache 缺失的
+        load-use / 分支冲刷，所以没有 freeze / if_block 两个分支）。
+     ===================================================================== */
+  function pipeRun(tr) {
+    var n = tr.length, i;
+    var S = [0, 1, 2, 3, 4].map(function () { return { idx: -1, wait: 0 }; });
+    var enter = [];
+    for (i = 0; i < n; i++) enter.push([-1, -1, -1, -1, -1]);
+    var fetch = 0, retired = 0, cyc = 0;
+    var stall = { loaduse: 0, branch: 0, icache: 0, dcache: 0 };
+    var logs = [null];
+
+    while (retired < n && cyc < 100000) {
+      cyc++;
+      var log = { type: 'normal' };
+      if (S[4].idx >= 0) { retired++; log.wb = S[4].idx; }
+      if (S[0].idx < 0 && fetch < n) {
+        S[0] = { idx: fetch, wait: 0 };
+        enter[fetch][0] = cyc;
+        log.fetched = fetch;
+        fetch++;
+      }
+
+      var squash = 0;
+      if (S[2].idx >= 0) {
+        var e = tr[S[2].idx];
+        if (e.branch && e.taken) squash = 1;
+      }
+      var lu = 0;
+      if (!squash && S[2].idx >= 0 && S[1].idx >= 0) {
+        var ex = tr[S[2].idx], id = tr[S[1].idx];
+        if (ex.load && ex.rd && ex.rd !== 'zero' && id.uses.indexOf(ex.rd) >= 0) lu = 1;
+      }
+
+      var N = [0, 1, 2, 3, 4].map(function () { return { idx: -1, wait: 0 }; });
+      if (S[3].idx >= 0) {
+        N[4] = { idx: S[3].idx, wait: S[3].wait };
+        enter[S[3].idx][4] = cyc + 1;
+      }
+
+      if (lu) {
+        N[0] = { idx: S[0].idx, wait: S[0].wait };
+        N[1] = { idx: S[1].idx, wait: S[1].wait };
+        N[3] = { idx: S[2].idx, wait: S[2].wait };
+        if (S[2].idx >= 0) enter[S[2].idx][3] = cyc + 1;
+        stall.loaduse++;
+        log.type = 'stall';
+        log.lu = { ex: S[2].idx, id: S[1].idx };
+      } else if (squash) {
+        var discarded = 0;
+        if (S[1].idx >= 0) discarded++;
+        if (S[0].idx >= 0) discarded++;
+        fetch -= discarded;
+        N[3] = { idx: S[2].idx, wait: S[2].wait };
+        if (S[2].idx >= 0) enter[S[2].idx][3] = cyc + 1;
+        stall.branch += 2;
+        log.type = 'flush';
+        log.squash = { ex: S[2].idx, discarded: discarded };
+      } else {
+        N[3] = { idx: S[2].idx, wait: S[2].wait };
+        if (S[2].idx >= 0) enter[S[2].idx][3] = cyc + 1;
+        N[2] = { idx: S[1].idx, wait: S[1].wait };
+        if (S[1].idx >= 0) enter[S[1].idx][2] = cyc + 1;
+        N[1] = { idx: S[0].idx, wait: S[0].wait };
+        if (S[0].idx >= 0) enter[S[0].idx][1] = cyc + 1;
+      }
+      S = N;
+      logs.push(log);
+      if (retired >= n) break;
+    }
+
+    var cycles = cyc;
+    return {
+      n: n, cycles: cycles, ideal: n + 4, seq: n * 5,
+      cpi: cycles / n, speedup: (n * 5) / cycles, throughput: n / cycles,
+      stall: stall, enter: enter, logs: logs
+    };
+  }
+
+  var pipePresets = [
+    {
+      label: '报告示例：load-use + 分支',
+      tr: [
+        { text: 'add a0,a1,a2', rd: 'a0', uses: ['a1', 'a2'] },
+        { text: 'lw t0,0(sp)', rd: 't0', uses: ['sp'], load: true },
+        { text: 'add a0,a0,t0', rd: 'a0', uses: ['a0', 't0'] },
+        { text: 'beq a0,zero,L', uses: ['a0', 'zero'], branch: true, taken: true },
+        { text: 'addi a1,a1,1', rd: 'a1', uses: ['a1'] },
+        { text: 'addi a0,a0,1', rd: 'a0', uses: ['a0'] }
+      ]
+    },
+    {
+      label: '无冒险',
+      tr: [
+        { text: 'addi a0,a0,1', rd: 'a0', uses: ['a0'] },
+        { text: 'addi a1,a1,2', rd: 'a1', uses: ['a1'] },
+        { text: 'addi a2,a2,3', rd: 'a2', uses: ['a2'] },
+        { text: 'addi a3,a3,4', rd: 'a3', uses: ['a3'] },
+        { text: 'addi a4,a4,5', rd: 'a4', uses: ['a4'] }
+      ]
+    },
+    {
+      label: '仅 load-use',
+      tr: [
+        { text: 'lw t0,0(sp)', rd: 't0', uses: ['sp'], load: true },
+        { text: 'add a0,a0,t0', rd: 'a0', uses: ['a0', 't0'] },
+        { text: 'addi a1,a1,1', rd: 'a1', uses: ['a1'] },
+        { text: 'addi a2,a2,2', rd: 'a2', uses: ['a2'] },
+        { text: 'addi a3,a3,3', rd: 'a3', uses: ['a3'] }
+      ]
+    },
+    {
+      label: '仅分支冲刷',
+      tr: [
+        { text: 'beq a0,zero,L', uses: ['a0', 'zero'], branch: true, taken: true },
+        { text: 'addi a1,a1,1', rd: 'a1', uses: ['a1'] },
+        { text: 'addi a2,a2,2', rd: 'a2', uses: ['a2'] },
+        { text: 'addi a3,a3,3', rd: 'a3', uses: ['a3'] },
+        { text: 'addi a4,a4,4', rd: 'a4', uses: ['a4'] }
+      ]
+    }
+  ];
+
+  var ST = ['F', 'D', 'E', 'M', 'W'];
+  var STCLS = ['f', 'd', 'e', 'm', 'w'];
+
+  function stageAt(res, i, c) {
+    for (var s = 0; s < 5; s++) {
+      var st = res.enter[i][s];
+      var en = (s === 4) ? st + 1 : res.enter[i][s + 1];
+      if (st > 0 && c >= st && c < en) return s;
+    }
+    return -1;
+  }
+
+  var pipeWrap = doc.getElementById('pipeTableWrap');
+  var pipePresetsEl = doc.getElementById('pipePresets');
+  var pipeNote = doc.getElementById('pipeNote');
+  var pipeStats = doc.getElementById('pipeStats');
+  var pipeRange = doc.getElementById('pipeRange');
+  var pipeReadout = doc.getElementById('pipeReadout');
+  var pipePrev = doc.getElementById('pipePrev');
+  var pipeNext = doc.getElementById('pipeNext');
+  var pipePlay = doc.getElementById('pipePlay');
+  var pipeReset = doc.getElementById('pipeReset');
+  var pipeState = { preset: 0, trace: null, res: null, cycle: 1, timer: null, playing: false };
+
+  function buildPipeTable(trace, res) {
+    var table = mk('table', 'gan player');
+    var thead = mk('thead'), htr = mk('tr');
+    htr.appendChild(mk('th', '', '指令'));
+    for (var c = 1; c <= res.cycles; c++) {
+      var th = mk('th', '', String(c));
+      th.setAttribute('scope', 'col');
+      htr.appendChild(th);
+    }
+    thead.appendChild(htr); table.appendChild(thead);
+    var tb = mk('tbody');
+    for (var i = 0; i < trace.length; i++) {
+      var tr = mk('tr');
+      var lab = mk('td', '', 'I' + i + ' ' + trace[i].text);
+      lab.title = 'I' + i + ': ' + trace[i].text;
+      tr.appendChild(lab);
+      for (var cc = 1; cc <= res.cycles; cc++) {
+        var s = stageAt(res, i, cc);
+        var td = mk('td', s < 0 ? 'z' : STCLS[s], s < 0 ? '' : ST[s]);
+        td.setAttribute('data-cycle', String(cc));
+        tr.appendChild(td);
+      }
+      tb.appendChild(tr);
+    }
+    table.appendChild(tb);
+    pipeWrap.innerHTML = '';
+    pipeWrap.appendChild(table);
+  }
+
+  function stageLine(trace, res, c) {
+    var names = ['IF', 'ID', 'EX', 'MEM', 'WB'];
+    var found = [-1, -1, -1, -1, -1];
+    for (var i = 0; i < trace.length; i++) {
+      var s = stageAt(res, i, c);
+      if (s >= 0) found[s] = i;
+    }
+    var html = '<div class="cycle-stages">';
+    for (var k = 0; k < 5; k++) {
+      html += '<span><b>' + names[k] + '</b>' + (found[k] >= 0 ? 'I' + found[k] + ' ' + trace[found[k]].text : '—') + '</span>';
+    }
+    return html + '</div>';
+  }
+
+  function describeCycle(trace, res, c) {
+    var log = res.logs[c], head, body;
+    if (log.type === 'stall') {
+      var ex = trace[log.lu.ex], id = trace[log.lu.id];
+      head = '<b>第 ' + c + ' 拍 · load-use 冒险</b>';
+      body = 'EX 段的 <span class="mono">' + ex.text + '</span> 是 load，结果要到 MEM 结束才可用；ID 段的 <span class="mono">' + id.text +
+        '</span> 正在读 ' + ex.rd + '。转发解决不了，冻结 IF/ID 一拍、往 EX 插入一个气泡。';
+    } else if (log.type === 'flush') {
+      var be = trace[log.squash.ex];
+      head = '<b>第 ' + c + ' 拍 · 分支冲刷</b>';
+      body = 'EX 段的 <span class="mono">' + be.text + '</span> 判定为跳转成立：作废 IF/ID 中已取到的 ' +
+        log.squash.discarded + ' 条指令，<span class="mono">fetch</span> 回退 ' + log.squash.discarded +
+        '，从正确的目标地址重新取指（计 2 拍气泡）。';
+    } else {
+      var bits = [];
+      if (log.fetched != null) bits.push('IF 取入 I' + log.fetched + ' <span class="mono">' + trace[log.fetched].text + '</span>');
+      if (log.wb != null) bits.push('I' + log.wb + ' 在 WB 完成');
+      head = '<b>第 ' + c + ' 拍 · 正常推进</b>';
+      body = bits.length ? (bits.join('；') + '。') : '没有新的取指或写回，流水线继续消化在途指令。';
+    }
+    return head + '　' + body + stageLine(trace, res, c);
+  }
+
+  function showPipeCycle(c) {
+    var res = pipeState.res;
+    if (!res) return;
+    c = Math.max(1, Math.min(res.cycles, c));
+    pipeState.cycle = c;
+    var table = pipeWrap.querySelector('table');
+    if (table) {
+      var rows = table.tBodies[0].rows, hcells = table.tHead.rows[0].cells;
+      for (var k = 0; k < hcells.length; k++) hcells[k].classList.toggle('now', k === c);
+      for (var r = 0; r < rows.length; r++) {
+        var tr = rows[r], has = false;
+        for (var q = 0; q < tr.cells.length; q++) tr.cells[q].classList.remove('now');
+        if (c < tr.cells.length) tr.cells[c].classList.add('now');
+        has = stageAt(res, r, c) >= 0;
+        tr.classList.toggle('nowrow', has);
+      }
+    }
+    if (pipeRange) pipeRange.value = String(c);
+    if (pipeReadout) pipeReadout.textContent = '第 ' + c + ' / ' + res.cycles + ' 拍';
+    if (pipePrev) pipePrev.disabled = c <= 1;
+    if (pipeNext) pipeNext.disabled = c >= res.cycles;
+    if (pipeNote) pipeNote.innerHTML = describeCycle(pipeState.trace, res, c);
+  }
+
+  function stopPipePlay() {
+    if (pipeState.timer) { clearInterval(pipeState.timer); pipeState.timer = null; }
+    pipeState.playing = false;
+    if (pipePlay) { pipePlay.textContent = '▶ 播放'; pipePlay.classList.remove('on'); pipePlay.setAttribute('aria-pressed', 'false'); }
+  }
+
+  function togglePipePlay() {
+    if (pipeState.playing) { stopPipePlay(); return; }
+    var res = pipeState.res;
+    if (!res) return;
+    if (pipeState.cycle >= res.cycles) showPipeCycle(1);
+    pipeState.playing = true;
+    if (pipePlay) { pipePlay.textContent = '❚❚ 暂停'; pipePlay.classList.add('on'); pipePlay.setAttribute('aria-pressed', 'true'); }
+    pipeState.timer = setInterval(function () {
+      if (pipeState.cycle >= res.cycles) { stopPipePlay(); return; }
+      showPipeCycle(pipeState.cycle + 1);
+      if (pipeState.cycle >= res.cycles) stopPipePlay();
+    }, 780);
+  }
+
+  function addPipeStat(k, v, unit) {
+    var d = mk('div', 'stat'), kk = mk('span', 'k', k), vv = mk('span', 'v');
+    vv.textContent = v;
+    if (unit) { var sm = mk('small', '', ' ' + unit); vv.appendChild(sm); }
+    d.appendChild(kk); d.appendChild(vv); pipeStats.appendChild(d);
+  }
+
+  function applyPipePreset(idx) {
+    stopPipePlay();
+    pipeState.preset = idx;
+    pipeState.trace = pipePresets[idx].tr;
+    pipeState.res = pipeRun(pipeState.trace);
+    var res = pipeState.res;
+    if (pipePresetsEl) {
+      Array.prototype.forEach.call(pipePresetsEl.children, function (b) {
+        var on = Number(b.getAttribute('data-idx')) === idx;
+        b.classList.toggle('on', on);
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+    }
+    buildPipeTable(pipeState.trace, res);
+    if (pipeRange) { pipeRange.max = String(res.cycles); pipeRange.value = '1'; }
+    pipeStats.innerHTML = '';
+    addPipeStat('实际周期', String(res.cycles), '拍');
+    addPipeStat('理想周期 n+4', String(res.ideal), '拍');
+    addPipeStat('CPI', res.cpi.toFixed(2));
+    addPipeStat('加速比 5n/周期', res.speedup.toFixed(2), '×');
+    addPipeStat('load-use 气泡', String(res.stall.loaduse), '拍');
+    addPipeStat('分支冲刷气泡', String(res.stall.branch), '拍');
+    showPipeCycle(1);
+  }
+
+  if (pipeWrap && pipePresetsEl) {
+    pipePresets.forEach(function (p, i) {
+      var b = mk('button', 'btn', p.label);
+      b.type = 'button'; b.setAttribute('data-idx', String(i));
+      b.setAttribute('aria-pressed', i === 0 ? 'true' : 'false');
+      if (i === 0) b.classList.add('on');
+      b.addEventListener('click', function () { applyPipePreset(i); });
+      pipePresetsEl.appendChild(b);
+    });
+    if (pipeRange) pipeRange.addEventListener('input', function () { stopPipePlay(); showPipeCycle(Number(this.value) || 1); });
+    if (pipePrev) pipePrev.addEventListener('click', function () { stopPipePlay(); showPipeCycle(pipeState.cycle - 1); });
+    if (pipeNext) pipeNext.addEventListener('click', function () { stopPipePlay(); showPipeCycle(pipeState.cycle + 1); });
+    if (pipePlay) pipePlay.addEventListener('click', togglePipePlay);
+    if (pipeReset) pipeReset.addEventListener('click', function () { stopPipePlay(); showPipeCycle(1); });
+    applyPipePreset(0);
+  }
+
+  /* =====================================================================
+     2) Cache 参数实验室：与 src/cache.c 相同的 LRU + 写回 + 写分配规则
+     ===================================================================== */
+  function simulateCache(seq, cfg) {
+    var lines = cfg.sets * cfg.ways;
+    var tag = new Array(lines).fill(0);
+    var valid = new Uint8Array(lines);
+    var dirty = new Uint8Array(lines);
+    var age = new Float64Array(lines);
+    var tick = 0, hits = 0, misses = 0, writebacks = 0;
+    var trace = new Uint8Array(seq.length);
+    var setSeen = new Uint8Array(cfg.sets), distinctSets = 0;
+    for (var q = 0; q < seq.length; q++) {
+      var addr = seq[q].addr >>> 0;
+      var block = Math.floor(addr / cfg.block);
+      var set = block % cfg.sets;
+      var t = Math.floor(block / cfg.sets);
+      if (!setSeen[set]) { setSeen[set] = 1; distinctSets++; }
+      var base = set * cfg.ways, w, hit = -1;
+      tick++;
+      for (w = 0; w < cfg.ways; w++) {
+        if (valid[base + w] && tag[base + w] === t) { hit = w; break; }
+      }
+      if (hit >= 0) {
+        hits++;
+        age[base + hit] = tick;
+        if (seq[q].w) dirty[base + hit] = 1;
+        trace[q] = 1;
+        continue;
+      }
+      misses++;
+      var victim = -1;
+      for (w = 0; w < cfg.ways; w++) { if (!valid[base + w]) { victim = base + w; break; } }
+      if (victim < 0) {
+        var oldest = Infinity; victim = base;
+        for (w = 0; w < cfg.ways; w++) {
+          if (age[base + w] < oldest) { oldest = age[base + w]; victim = base + w; }
+        }
+      }
+      if (valid[victim] && dirty[victim]) writebacks++;
+      valid[victim] = 1;
+      dirty[victim] = seq[q].w ? 1 : 0;
+      tag[victim] = t;
+      age[victim] = tick;
+      trace[q] = 0;
+    }
+    return {
+      accesses: seq.length, hits: hits, misses: misses, writebacks: writebacks,
+      hitRate: seq.length ? hits / seq.length : 0,
+      amat: 1 + (seq.length ? (misses / seq.length) * cfg.penalty : 0),
+      trace: trace, distinctSets: distinctSets
+    };
+  }
+
+  function makeStream() {
+    var a = [], i;
+    for (i = 0; i < 512; i++) a.push({ addr: 0x4000 + i * 4, w: true });
+    for (i = 0; i < 512; i++) a.push({ addr: 0x4000 + i * 4, w: false });
+    return a;
+  }
+  function makeConflict() {
+    var a = [], i;
+    for (i = 0; i < 64; i++) a.push({ addr: (0x8000 + i * 1024) >>> 0, w: false });
+    return a;
+  }
+  function makeRevisit() {
+    var a = [], r, j;
+    for (r = 0; r < 16; r++) for (j = 0; j < 4; j++) a.push({ addr: (0x8000 + j * 1024) >>> 0, w: false });
+    return a;
+  }
+
+  var cacheWorkloads = [
+    { label: '顺序扫描 2 KiB', id: 'stream', sample: 0x4000, config: { sets: 64, ways: 4, block: 16, penalty: 10 }, seq: makeStream() },
+    { label: '1 KiB 步长冲突（测试原序列）', id: 'conflict', sample: 0x8000, config: { sets: 16, ways: 1, block: 16, penalty: 10 }, seq: makeConflict() },
+    { label: '冲突回访（4 地址 × 16 轮）', id: 'revisit', sample: 0x8000, config: { sets: 16, ways: 1, block: 16, penalty: 10 }, seq: makeRevisit() }
+  ];
+
+  var cachePresetsEl = doc.getElementById('cachePresets');
+  var cSets = doc.getElementById('cacheSets'), cWays = doc.getElementById('cacheWays'),
+      cBlock = doc.getElementById('cacheBlock'), cPen = doc.getElementById('cachePenalty'),
+      cPenOut = doc.getElementById('cachePenaltyOut'), cCap = doc.getElementById('cacheCapacity');
+  var cAddr = doc.getElementById('cacheAddrBar'), cAddrInfo = doc.getElementById('cacheAddrInfo');
+  var cStats = doc.getElementById('cacheStats'), cVerdict = doc.getElementById('cacheVerdict');
+  var cacheCanvas = doc.getElementById('cacheTrace');
+  var cacheState = { workload: 0, cfg: null, res: null, trace: null };
+
+  function setSelect(el, value) {
+    if (!el) return;
+    var v = String(value);
+    for (var i = 0; i < el.options.length; i++) if (el.options[i].value === v) { el.selectedIndex = i; return; }
+    el.value = v;
+  }
+
+  function drawCacheTrace(trace) {
+    if (!cacheCanvas) return;
+    var rect = cacheCanvas.getBoundingClientRect();
+    if (rect.width <= 0) return;
+    var dpr = window.devicePixelRatio || 1;
+    var w = Math.max(1, Math.round(rect.width * dpr));
+    var h = Math.max(1, Math.round(rect.height * dpr));
+    cacheCanvas.width = w; cacheCanvas.height = h;
+    var ctx = cacheCanvas.getContext('2d');
+    ctx.clearRect(0, 0, w, h);
+    var N = trace.length;
+    for (var i = 0; i < N; i++) {
+      var x0 = Math.floor(i * w / N), x1 = Math.floor((i + 1) * w / N);
+      ctx.fillStyle = trace[i] ? '#2f5d46' : '#7c2d2d';
+      ctx.fillRect(x0, 0, Math.max(1, x1 - x0), h);
+    }
+  }
+
+  function hex32(v) { return '0x' + (v >>> 0).toString(16).toUpperCase(); }
+  function fmtBytes(n) {
+    if (n >= 1024) {
+      var k = n / 1024;
+      return (Math.round(k * 100) / 100) + ' KiB';
+    }
+    return n + ' B';
+  }
+
+  function renderCache() {
+    if (!cacheCanvas || !cSets) return;
+    var wl = cacheWorkloads[cacheState.workload];
+    var cfg = {
+      sets: Number(cSets.value), ways: Number(cWays.value),
+      block: Number(cBlock.value), penalty: Number(cPen.value)
+    };
+    cacheState.cfg = cfg;
+    if (cPenOut) cPenOut.textContent = String(cfg.penalty);
+    if (cCap) cCap.textContent = fmtBytes(cfg.sets * cfg.ways * cfg.block);
+
+    var res = simulateCache(wl.seq, cfg);
+    cacheState.res = res; cacheState.trace = res.trace;
+
+    /* 地址位划分条 */
+    var offBits = Math.round(Math.log(cfg.block) / Math.LN2);
+    var setBits = Math.round(Math.log(cfg.sets) / Math.LN2);
+    var tagBits = 32 - offBits - setBits;
+    var sample = wl.sample >>> 0;
+    var blk = Math.floor(sample / cfg.block), set = blk % cfg.sets, tg = Math.floor(blk / cfg.sets);
+    var off = sample % cfg.block;
+    cAddr.innerHTML = '';
+    [['tag', tagBits, hex32(tg)], ['组号', setBits, String(set)], ['块内偏移', offBits, String(off)]].forEach(function (p) {
+      var d = mk('div'); d.style.flex = String(Math.max(1, p[1]));
+      d.appendChild(doc.createTextNode(p[0] + '（' + p[1] + ' 位）'));
+      var sp = mk('span', 'addr-val', '示例值 ' + p[2]);
+      d.appendChild(sp); cAddr.appendChild(d);
+    });
+    cAddrInfo.textContent = '样例地址 ' + hex32(sample) + '  →  block = ' + hex32(blk) + '  →  set = ' + set +
+      '  →  tag = ' + hex32(tg) + '  →  offset = ' + off +
+      '　　公式：block = addr >> ' + offBits + '；set = block % ' + cfg.sets + '；tag = block / ' + cfg.sets;
+
+    /* 统计数字 */
+    cStats.innerHTML = '';
+    function stat(k, v, unit) {
+      var d = mk('div', 'stat'), kk = mk('span', 'k', k), vv = mk('span', 'v');
+      vv.textContent = v;
+      if (unit) { var sm = mk('small', '', ' ' + unit); vv.appendChild(sm); }
+      d.appendChild(kk); d.appendChild(vv); cStats.appendChild(d);
+    }
+    stat('访问次数', String(res.accesses));
+    stat('命中', String(res.hits));
+    stat('缺失', String(res.misses));
+    stat('命中率', (res.hitRate * 100).toFixed(2) + '%');
+    stat('脏块回写', String(res.writebacks), '次');
+    stat('AMAT', res.amat.toFixed(2), '拍');
+
+    drawCacheTrace(res.trace);
+
+    /* 动态评语 */
+    var text;
+    if (wl.id === 'stream') {
+      text = '当前配置为 ' + cfg.sets + ' 组 × ' + cfg.ways + ' 路 × ' + cfg.block + ' B。访问序列是 512 次 sw 再 512 次 lw，共 1024 次；这一配置下缺失 ' +
+        res.misses + ' 次、命中率 ' + (res.hitRate * 100).toFixed(2) + '%。冷缺失集中在每个块第一次被访问时，之后块内其余字与第二轮读都命中 —— 试试把块调到 64 B，看每个块的冷缺失如何减少。';
+    } else if (wl.id === 'conflict') {
+      text = '这是 run_tests.sh 用例 06 的原始序列：64 个不同地址各只访问一次，对应 64 个不同的块，因此无论 Cache 多大都会全部冷缺失，命中率固定为 0%。它验证了“16 组直接映射时这些地址全落到第 0 组”的映射结果，但 0% 本身不能区分冲突缺失与冷缺失。当前 ' +
+        cfg.sets + ' 组 × ' + cfg.ways + ' 路下这 64 个地址落在 ' + res.distinctSets + ' 个不同的组里。想看相联度的作用，请切到「冲突回访」序列再调整参数。';
+    } else {
+      text = '4 个地址 0x8000 / 0x8400 / 0x8800 / 0x8C00 按顺序循环 16 轮，共 64 次访问，命中 ' + res.hits + ' 次、缺失 ' + res.misses +
+        ' 次（命中率 ' + (res.hitRate * 100).toFixed(2) + '%）。当 4 个地址都落在同一组而相联度不足 4 时，它们会被循环驱逐；试着把相联度调到 4，或把块大小 / 组数改一改，看命中率、回写与 AMAT 如何变化。';
+    }
+    if (cVerdict) cVerdict.textContent = text;
+
+    /* 选中状态 */
+    if (cachePresetsEl) Array.prototype.forEach.call(cachePresetsEl.children, function (b) {
+      var on = Number(b.getAttribute('data-idx')) === cacheState.workload;
+      b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  }
+
+  function applyCachePreset(idx) {
+    cacheState.workload = idx;
+    var cfg = cacheWorkloads[idx].config;
+    setSelect(cSets, cfg.sets); setSelect(cWays, cfg.ways); setSelect(cBlock, cfg.block);
+    if (cPen) cPen.value = String(cfg.penalty);
+    renderCache();
+  }
+
+  if (cachePresetsEl && cSets) {
+    cacheWorkloads.forEach(function (w, i) {
+      var b = mk('button', 'btn', w.label);
+      b.type = 'button'; b.setAttribute('data-idx', String(i));
+      b.setAttribute('aria-pressed', i === 0 ? 'true' : 'false');
+      if (i === 0) b.classList.add('on');
+      b.addEventListener('click', function () { applyCachePreset(i); });
+      cachePresetsEl.appendChild(b);
+    });
+    [cSets, cWays, cBlock, cPen].forEach(function (el) {
+      if (!el) return;
+      el.addEventListener('input', renderCache);
+      el.addEventListener('change', renderCache);
+    });
+    window.addEventListener('resize', function () { if (cacheState.trace) drawCacheTrace(cacheState.trace); });
+    applyCachePreset(0);
+  }
+})();
+
+</script>
 </body>
 </html>
